@@ -106,8 +106,12 @@ func RefreshSession(ctx context.Context, client *xrpc.AuthClient) error {
 	if !ok {
 		return ErrNotJWT
 	}
+	before := client.HTTP().Transport
+	defer func() {
+		client.HTTP().Transport = before
+	}()
+	client.HTTP().Transport = auth.AuthRoundTripper(nil)
 	rb := client.NewRequest().
-		Auth(auth.AuthRequestRefresh()).
 		Endpoint(collection.Name("refreshSession").Build())
 	b, useCbor, err := client.Procedure(ctx, rb, nil)
 	if err != nil {

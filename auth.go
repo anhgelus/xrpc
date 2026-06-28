@@ -9,6 +9,13 @@ import (
 	"anhgelus.world/xrpc/atproto"
 )
 
+// RoundTripperFunc is an adapter that allows using functions as [http.RoundTripper] working like [http.HandlerFunc].
+type RoundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (fn RoundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return fn(req)
+}
+
 // Auth describes how to authentificate a request.
 //
 // Can be safely used concurrently.
@@ -16,8 +23,8 @@ import (
 // See [NewJWTAuth] to use [JWTAuth] to authentificate requests.
 type Auth interface {
 	DID() *atproto.DID
-	// AuthRequest authentificates the given [http.Request].
-	AuthRequest(*http.Request)
+	// AuthRoundTripper returns an [http.RoundTripper] authentificating the request.
+	AuthRoundTripper(next http.RoundTripper) http.RoundTripper
 	// IsInvalidAuth returns true if the [ErrResponse] indicates an invalid auth.
 	IsInvalidAuth(err ErrResponse) bool
 }
@@ -55,11 +62,17 @@ func (a *JWTAuth) DID() *atproto.DID {
 	return a.did
 }
 
-func (a *JWTAuth) AuthRequest(req *http.Request) {
-	a.mu.RLock()
-	defer a.mu.RUnlock()
+func (a *JWTAuth) AuthRoundTripper(next http.RoundTripper) http.RoundTripper {
+	if next == nil {
+		next = http.DefaultTransport
+	}
+	return RoundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		a.mu.RLock()
+		defer a.mu.RUnlock()
 
-	req.Header.Set("Authorization", "Bearer "+a.access)
+		r.Header.Set("Authorization", "Bearer "+a.access)
+		return next.RoundTrip(r)
+	})
 }
 
 // Refresh the [JWTAuth] with provided tokens.
@@ -101,6 +114,7 @@ type AuthClient struct {
 //
 // See [NewAuthClientFetchServer] if you don't have the server linked with the [Auth].
 func NewAuthClient(base Client, auth Auth, server string) *AuthClient {
+	base.SetTransport(auth.AuthRoundTripper)
 	return &AuthClient{base, server, auth}
 }
 
@@ -122,12 +136,35 @@ func NewAuthClientFetchServer(ctx context.Context, base Client, auth Auth) (*Aut
 }
 
 func (c *AuthClient) NewRequest() RequestBuilder {
-	return c.Client.
-		NewRequest().
-		Server(c.server).
-		Auth(c.auth)
+	return c.Client.NewRequest().Server(c.server).SetDID(c.auth.DID())
 }
 
 func (c *AuthClient) Auth() Auth {
 	return c.auth
+}
+
+func (c *AuthClient) Query(ctx context.Context, rb RequestBuilder) ([]byte, bool, error) {
+	b, cbor, err := c.Client.Query(ctx, rb)
+	if e := c.onError(err); e != nil {
+		return nil, cbor, e
+	}
+	return b, cbor, err
+}
+
+func (c *AuthClient) Procedure(ctx context.Context, rb RequestBuilder, body BodyRequestConverter) ([]byte, bool, error) {
+	b, cbor, err := c.Client.Procedure(ctx, rb, body)
+	if e := c.onError(err); e != nil {
+		return nil, cbor, e
+	}
+	return b, cbor, err
+}
+
+func (c *AuthClient) onError(err error) error {
+	if err == nil {
+		return nil
+	}
+	if e, ok := errors.AsType[ErrResponse](err); ok && c.auth.IsInvalidAuth(e) {
+		return ErrInvalidAuth{e}
+	}
+	return nil
 }

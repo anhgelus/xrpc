@@ -207,7 +207,7 @@ func CreateRecord(
 	req := client.NewRequest().Endpoint(collection.Name("createRecord").Build())
 	return sendRecord(ctx, client, req, sendRecordRequest{
 		Rec:        rec,
-		Repo:       req.GetAuth().DID(),
+		Repo:       req.DID(),
 		Collection: rec.Collection(),
 		RKey:       rkey,
 		Validate:   validate,
@@ -234,7 +234,7 @@ func PutRecord(
 	req := client.NewRequest().Endpoint(collection.Name("putRecord").Build())
 	return sendRecord(ctx, client, req, sendRecordRequest{
 		Rec:        rec,
-		Repo:       req.GetAuth().DID(),
+		Repo:       req.DID(),
 		Collection: rec.Collection(),
 		RKey:       rkey,
 		Validate:   validate,
@@ -275,7 +275,7 @@ func DeleteRecord[T Record](
 	req := client.NewRequest().Endpoint(collection.Name("deleteRecord").Build())
 	var rec T
 	b, useCbor, err := client.Procedure(ctx, req, AsEncodeBodyRequest(sendRecordRequest{
-		Repo:       req.GetAuth().DID(),
+		Repo:       req.DID(),
 		Collection: rec.Collection(),
 		RKey:       rkey,
 		SwapCommit: (*atproto.CIDAsString)(swapCommit),

@@ -20,7 +20,7 @@ type RequestBuilder struct {
 	userAgent string
 	endpoint  *atproto.NSID
 	params    url.Values
-	auth      Auth
+	did       *atproto.DID
 }
 
 func (rb RequestBuilder) Server(server string) RequestBuilder {
@@ -63,13 +63,13 @@ func (rb RequestBuilder) UserAgent(ua string) RequestBuilder {
 	return rb
 }
 
-func (rb RequestBuilder) Auth(auth Auth) RequestBuilder {
-	rb.auth = auth
+func (rb RequestBuilder) SetDID(did *atproto.DID) RequestBuilder {
+	rb.did = did
 	return rb
 }
 
-func (rb RequestBuilder) GetAuth() Auth {
-	return rb.auth
+func (rb RequestBuilder) DID() *atproto.DID {
+	return rb.did
 }
 
 // Build returns a valid string representation of the request's endpoint and true if it must use CBOR.
@@ -101,9 +101,6 @@ func (rb RequestBuilder) Build(method string, body BodyRequestConverter) (*http.
 	req.Header.Set("User-Agent", rb.userAgent)
 	if body != nil {
 		req.Header.Set("Content-Type", b.ContentType)
-	}
-	if rb.auth != nil {
-		rb.auth.AuthRequest(req)
 	}
 	return req, rb.useRelay, nil
 }

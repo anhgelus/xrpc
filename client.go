@@ -1,7 +1,6 @@
 package xrpc
 
 import (
-	"container/list"
 	"context"
 	"encoding/json"
 	"errors"
@@ -48,8 +47,8 @@ type Client interface {
 	HTTP() *http.Client
 	// Directory returns the [atproto.Directory] used by the [Client].
 	Directory() atproto.Directory
-	// Use a [RoundTripperMiddleware].
-	Use(...RoundTripperMiddleware)
+	// SetTransport of the inner [http.Client].
+	SetTransport(func(http.RoundTripper) http.RoundTripper)
 }
 
 // ErrInvalidAuth is returned when the [Auth] used is invalid.
@@ -65,22 +64,16 @@ func (err ErrInvalidAuth) Unwrap() error {
 	return err.inner
 }
 
-// RoundTripperMiddleware is a middleware for [http.RoundTripper].
-type RoundTripperMiddleware interface {
-	RoundTrip(http.RoundTripper) http.RoundTripper
-}
-
 // BaseClient is a simple ATProto XRPC [Client].
 type BaseClient struct {
 	UserAgent string
 	client    *http.Client
 	dir       atproto.Directory
-	rounds    *list.List
 }
 
 // NewClient creates a new [BaseClient].
 func NewClient(client *http.Client, dir atproto.Directory, userAgent string) *BaseClient {
-	return &BaseClient{userAgent, client, dir, list.New()}
+	return &BaseClient{userAgent, client, dir}
 }
 
 func (c *BaseClient) HTTP() *http.Client {
@@ -99,16 +92,14 @@ func (c *BaseClient) Procedure(ctx context.Context, rb RequestBuilder, body Body
 	return c.do(ctx, Procedure, rb, body)
 }
 
+func (c *BaseClient) SetTransport(fn func(http.RoundTripper) http.RoundTripper) {
+	c.client.Transport = fn(c.client.Transport)
+}
+
 func (c *BaseClient) do(ctx context.Context, method string, rb RequestBuilder, body BodyRequestConverter) ([]byte, bool, error) {
 	req, useCbor, err := rb.Build(method, body)
 	if err != nil {
 		return nil, useCbor, err
-	}
-
-	client := c.client
-	client.Transport = http.DefaultTransport
-	for e := c.rounds.Front(); e != nil; e = e.Next() {
-		client.Transport = e.Value.(RoundTripperMiddleware).RoundTrip(client.Transport)
 	}
 
 	resp, err := c.client.Do(req.WithContext(ctx))
@@ -117,28 +108,17 @@ func (c *BaseClient) do(ctx context.Context, method string, rb RequestBuilder, b
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(resp.Body)
-	if resp.StatusCode >= 400 {
-		err := ErrResponse{resp.StatusCode, b}
-		auth := rb.GetAuth()
-		if auth == nil {
-			return nil, useCbor, err
-		}
-		if auth.IsInvalidAuth(err) {
-			return nil, useCbor, ErrInvalidAuth{err}
-		}
+	if err != nil {
 		return nil, useCbor, err
+	}
+	if resp.StatusCode >= 400 {
+		return nil, useCbor, ErrResponse{resp.StatusCode, b}
 	}
 	return b, useCbor, err
 }
 
 func (c *BaseClient) NewRequest() RequestBuilder {
 	return RequestBuilder{}
-}
-
-func (c *BaseClient) Use(middlewares ...RoundTripperMiddleware) {
-	for _, m := range middlewares {
-		c.rounds.PushFront(m)
-	}
 }
 
 // ErrStandard is an error defined in the lexicon.
