@@ -1,7 +1,7 @@
 package atproto
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"regexp"
@@ -44,20 +44,14 @@ func (r RecordKey) NSID() (*NSID, error) {
 	return ParseNSID(r.String())
 }
 
-func (r RecordKey) MarshalJSON() ([]byte, error) {
-	return json.Marshal(r.String())
-}
-
-func (r RecordKey) MarshalMap() (any, error) {
-	return r.String(), nil
-}
-
-func (r *RecordKey) UnmarshalJSON(b []byte) error {
-	var s string
-	err := json.Unmarshal(b, &s)
+func (r *RecordKey) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
 	if err != nil {
 		return err
 	}
-	*r, err = ParseRecordKey(s)
+	if val.Kind() != jsontext.KindString {
+		return errors.New("invalid rkey")
+	}
+	*r, err = ParseRecordKey(val.String())
 	return err
 }

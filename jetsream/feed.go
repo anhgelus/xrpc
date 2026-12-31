@@ -3,13 +3,13 @@ package jetsream
 import (
 	"context"
 	_ "embed"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"log/slog"
 	"net/url"
 	"strconv"
 	"sync/atomic"
 
-	"anhgelus.world/xrpc"
 	"anhgelus.world/xrpc/atproto"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
@@ -205,17 +205,32 @@ func (f *Feed) read(ctx context.Context) {
 
 // SubscriberSourcedMessage is a message sent by the client (us).
 type SubscriberSourcedMessage interface {
-	json.Marshaler
 	// Type of the message.
 	Type() string
 }
 
-func marshalJSON[T SubscriberSourcedMessage](v T) ([]byte, error) {
-	mp, err := xrpc.MarshalToMap(v)
+func marshalJSON[T SubscriberSourcedMessage](v T, out *jsontext.Encoder) error {
+	err := out.WriteToken(jsontext.BeginObject)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return json.Marshal(map[string]any{"type": v.Type(), "payload": mp})
+	err = out.WriteToken(jsontext.String("type"))
+	if err != nil {
+		return err
+	}
+	err = out.WriteToken(jsontext.String(v.Type()))
+	if err != nil {
+		return err
+	}
+	err = out.WriteToken(jsontext.String("payload"))
+	if err != nil {
+		return err
+	}
+	err = json.MarshalEncode(out, v, out.Options())
+	if err != nil {
+		return err
+	}
+	return out.WriteToken(jsontext.EndObject)
 }
 
 // SendMessage sends a [SubscriberSourcedMessage] to the websocket.
@@ -234,6 +249,6 @@ func (s *SubscriberOptionsUpdateMsg) Type() string {
 	return "options_update"
 }
 
-func (s *SubscriberOptionsUpdateMsg) MarshalJSON() ([]byte, error) {
-	return marshalJSON(s)
+func (s *SubscriberOptionsUpdateMsg) MarshalJSONTo(out *jsontext.Encoder) error {
+	return marshalJSON(s, out)
 }

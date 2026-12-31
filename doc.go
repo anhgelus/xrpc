@@ -36,11 +36,7 @@
 //
 // This interface can be used with predefined XRPC functions, like [GetRecord] or [ListRecords].
 //
-// When your [Record] is sent, it is firstly marshaled into a map with [MarshalToMap] and then marshaled into JSON with
-// [json.Marshal].
-// If your [Record] requires a custom logic to be marshaled, it must implement [MapMarshaler] and returns a
-// map[string]any.
-// If you define custom objects, it can return anything.
+// If your [Record] requires a custom logic to be marshaled, it must implement [json.MarshalerTo]
 //
 // When your [Record] is received, it is unmarshaled with [json.Unmarshal].
 // If it requires a custom logic, you must implement [json.Unmarshaler].

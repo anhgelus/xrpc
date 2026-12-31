@@ -1,17 +1,16 @@
 package xrpc
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 
 	"anhgelus.world/xrpc/atproto"
-	"anhgelus.world/xrpc/atproto/cbor"
 )
 
 // Record represents an ATProto record.
-//
-// If it implements [MapMarshaler], it must returns a map[string]any.
 type Record interface {
 	// Collection returns the [atproto.NSID] of the lexicon behind the [Record].
 	// Must be stateless.
@@ -27,8 +26,8 @@ var ErrNotRecord = errors.New("value got is not a record")
 type Union struct {
 	tpe *atproto.NSID
 	// Raw is set when the [Union] is unmarshaled.
-	Raw []byte
-	// Content is set if the [Union] is created from a [Record] with [AsUnion].
+	Raw jsontext.Value
+	// Content is set if the [Union] is created from a [Record] with [AsUnion].
 	Content Record
 }
 
@@ -41,19 +40,23 @@ func (u *Union) Collection() *atproto.NSID {
 	return u.tpe
 }
 
-func (u *Union) MarshalMap() (any, error) {
+func (u *Union) MarshalJSONTo(out *jsontext.Encoder) error {
 	if u.Content != nil {
-		//TODO: handle cbor encoding
-		return Marshal(u.Content, false)
+		return json.MarshalEncode(out, u.Content, out.Options())
 	}
-	return u.Raw, nil
+	return out.WriteValue(u.Raw)
 }
 
-func (u *Union) UnmarshalJSON(b []byte) error {
+func (u *Union) UnmarshalJSONFrom(in *jsontext.Decoder) error {
 	var v struct {
 		Type *atproto.NSID `json:"$type"`
 	}
-	err := json.Unmarshal(b, &v)
+	val, err := in.ReadValue()
+	if err != nil {
+		return err
+	}
+	dec := jsontext.NewDecoder(bytes.NewBuffer(val))
+	err = json.UnmarshalDecode(dec, &v)
 	if err != nil {
 		return err
 	}
@@ -61,7 +64,7 @@ func (u *Union) UnmarshalJSON(b []byte) error {
 		return ErrNotRecord
 	}
 	u.tpe = v.Type
-	u.Raw = b
+	u.Raw = val
 	return nil
 }
 
@@ -74,20 +77,6 @@ func (u *Union) As(rec Record) bool {
 	}
 	err := json.Unmarshal(u.Raw, rec)
 	return err == nil
-}
-
-// Marshal a [Record] into a JSON or into a CBOR.
-//
-// See [MarshalToMap].
-func Marshal(a any, toCBOR bool) ([]byte, error) {
-	v, err := MarshalToMap(a)
-	if err != nil {
-		return nil, err
-	}
-	if toCBOR {
-		return cbor.Marshal(v)
-	}
-	return json.Marshal(v)
 }
 
 var collection = atproto.NewNSIDBuilder("com.atproto.repo")

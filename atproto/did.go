@@ -2,7 +2,8 @@ package atproto
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -145,21 +146,19 @@ func (d *DID) document(ctx context.Context, client *http.Client, directory DIDPl
 	}
 }
 
-func (d *DID) MarshalMap() (any, error) {
-	return d.String(), nil
+func (d *DID) MarshalJSONTo(out *jsontext.Encoder) error {
+	return out.WriteToken(jsontext.String(d.String()))
 }
 
-func (d *DID) MarshalJSON() ([]byte, error) {
-	return json.Marshal(d.String())
-}
-
-func (d *DID) UnmarshalJSON(b []byte) error {
-	var raw string
-	err := json.Unmarshal(b, &raw)
+func (d *DID) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
 	if err != nil {
 		return err
 	}
-	did, err := ParseDID(raw)
+	if val.Kind() != jsontext.KindString {
+		return errors.New("invalid rkey")
+	}
+	did, err := ParseDID(val.String())
 	if err != nil {
 		return err
 	}

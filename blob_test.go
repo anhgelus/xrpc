@@ -3,7 +3,8 @@ package xrpc
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
+	"encoding/json/v2"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -27,35 +28,23 @@ func genCID(t *rapid.T, label string) *atproto.CID {
 	return cid
 }
 
-func genBlob(t *rapid.T, baseMime, label string) (*Blob, map[string]any) {
+func genBlob(t *rapid.T, baseMime, label string) (*Blob, string) {
 	blob := &Blob{
 		CID: (*atproto.CIDLink)(genCID(t, label+"_cid")),
 		MimeType: baseMime + "/" +
 			rapid.StringOfN(rapid.RuneFrom([]rune("abcdefghijklmnopqrstuvwxyz")), 2, 20, -1).Draw(t, label+"_mimeType"),
 		Size: rapid.UintMin(1).Draw(t, label+"_size"),
 	}
-	v, err := MarshalToMap(blob.CID)
-	if err != nil {
-		panic(err)
-	}
-	return blob, map[string]any{
-		"$type":    blob.Collection(),
-		"ref":      v,
-		"mimeType": blob.MimeType,
-		"size":     blob.Size,
-	}
+	blob.MimeType = fmt.Sprintf("%#v", blob.MimeType)
+	return blob, fmt.Sprintf(`{"ref":{"$link":%#v},"mimeType":%#v,"size":%d,"$type":"blob"}`, blob.CID.String(), blob.MimeType, blob.Size)
 }
 
 func TestBlob_JSON(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		base := rapid.StringN(1, -1, 10).Draw(t, "mimeType")
 		blob, blobRaw := genBlob(t, base, "blob")
-		b, err := json.Marshal(blobRaw)
-		if err != nil {
-			t.Fatal(err)
-		}
 		var bl *Blob
-		err = json.Unmarshal(b, &bl)
+		err := json.Unmarshal([]byte(blobRaw), &bl)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,8 +75,8 @@ func TestBlob_JSON(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !bytes.Equal(b, b2) {
-			t.Errorf("invalid marshal: %s, wanted %s", b2, b)
+		if !bytes.Equal([]byte(blobRaw), b2) {
+			t.Errorf("invalid marshal: %s, wanted %s", b2, blobRaw)
 		}
 	})
 }

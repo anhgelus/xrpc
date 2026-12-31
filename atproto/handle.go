@@ -2,7 +2,7 @@ package atproto
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"io"
@@ -74,22 +74,16 @@ func (h Handle) String() string {
 	return string(h)
 }
 
-func (h *Handle) UnmarshalJSON(b []byte) error {
-	var s string
-	err := json.Unmarshal(b, &s)
+func (h *Handle) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
 	if err != nil {
 		return err
 	}
-	*h, err = ParseHandle(s)
+	if val.Kind() != jsontext.KindString {
+		return errors.New("invalid handle")
+	}
+	*h, err = ParseHandle(val.String())
 	return err
-}
-
-func (h Handle) MarshalJSON() ([]byte, error) {
-	return json.Marshal(h.String())
-}
-
-func (h Handle) MarshalMap() (any, error) {
-	return h.String(), nil
 }
 
 func (h Handle) did(ctx context.Context, client *http.Client, resolver *net.Resolver) (*DID, error) {

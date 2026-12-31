@@ -3,7 +3,7 @@ package xrpc
 import (
 	"context"
 	"encoding"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/url"

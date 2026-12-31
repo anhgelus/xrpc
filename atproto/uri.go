@@ -2,7 +2,7 @@ package atproto
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"strings"
@@ -50,21 +50,19 @@ func (r RawURI) URI(ctx context.Context, dir Directory) (URI, error) {
 	return ParseURI(ctx, dir, r.raw)
 }
 
-func (r RawURI) MarshalJSON() ([]byte, error) {
-	return json.Marshal(r.String())
+func (r RawURI) MarshalJSONTo(out *jsontext.Encoder) error {
+	return out.WriteToken(jsontext.String(r.String()))
 }
 
-func (r RawURI) MarshalMap() (any, error) {
-	return r.String(), nil
-}
-
-func (r *RawURI) UnmarshalJSON(b []byte) error {
-	var s string
-	err := json.Unmarshal(b, &s)
+func (r *RawURI) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
 	if err != nil {
 		return err
 	}
-	*r, err = ParseRawURI(s)
+	if val.Kind() != jsontext.KindString {
+		return errors.New("invalid rkey")
+	}
+	*r, err = ParseRawURI(val.String())
 	return err
 }
 

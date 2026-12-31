@@ -3,13 +3,13 @@ package atproto
 import (
 	"encoding/base32"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
-	"anhgelus.world/xrpc/atproto/cbor"
+	"anhgelus.world/go-cbor"
 )
 
 // CIDVersion is the supported [CID] version.
@@ -24,7 +24,7 @@ var (
 // CIDEncoding describes how [CID] is encoded.
 type CIDEncoding interface {
 	// Encode a [CID] bytes into a string.
-	Encode(*CID) string
+	Encode(CID) string
 	// Decode returns a [CID] from bytes.
 	Decode([]byte) (*CID, error)
 }
@@ -39,7 +39,7 @@ func (err ErrCannotDecodeAs) Error() string {
 
 type CIDEncodingBase32 struct{}
 
-func (enc CIDEncodingBase32) Encode(c *CID) string {
+func (enc CIDEncodingBase32) Encode(c CID) string {
 	b := c.AsBytes()
 	var sb strings.Builder
 	sb.Grow(1 + len(b))
@@ -137,7 +137,7 @@ func ParseCID(b []byte) (*CID, error) {
 }
 
 // AsBytes returns bytes representation of the [CID].
-func (c *CID) AsBytes() []byte {
+func (c CID) AsBytes() []byte {
 	b := make([]byte, 4+c.HashSize)
 	b[0] = byte(c.Version)
 	b[1] = byte(c.Codec)
@@ -150,12 +150,12 @@ func (c *CID) AsBytes() []byte {
 }
 
 // AsString returns the string representation of the [CID] using the specified encoder.
-func (c *CID) AsString(enc CIDEncoding) string {
+func (c CID) AsString(enc CIDEncoding) string {
 	return enc.Encode(c)
 }
 
 // String is [CID.AsString] with the default encoding ([CIDEncodingBase32]).
-func (c *CID) String() string {
+func (c CID) String() string {
 	return c.AsString(CIDEncodingBase32{})
 }
 
@@ -178,25 +178,27 @@ func ParseCIDString(s string) (*CIDAsString, error) {
 	return (*CIDAsString)(cid), nil
 }
 
-func (c *CIDAsString) CID() *CID {
-	return (*CID)(c)
+func (c CIDAsString) CID() CID {
+	return CID(c)
 }
 
-func (c *CIDAsString) String() string {
+func (c CIDAsString) String() string {
 	return c.CID().String()
 }
 
-func (c *CIDAsString) MarshalMap() (any, error) {
-	return c.CID().String(), nil
+func (c CIDAsString) MarshalJSONTo(out *jsontext.Encoder) error {
+	return out.WriteToken(jsontext.String(c.String()))
 }
 
-func (c *CIDAsString) UnmarshalJSON(b []byte) error {
-	var s string
-	err := json.Unmarshal(b, &s)
+func (c *CIDAsString) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
 	if err != nil {
 		return err
 	}
-	cid, err := ParseCIDString(s)
+	if val.Kind() != jsontext.KindString {
+		return errors.New("invalid format: expected a string, not " + val.Kind().String())
+	}
+	cid, err := ParseCIDString(val.String())
 	if err != nil {
 		return err
 	}
@@ -207,37 +209,60 @@ func (c *CIDAsString) UnmarshalJSON(b []byte) error {
 // CIDLink marshals and unmarshals a [CID] as ATProto Lexicon type cid-link.
 type CIDLink CID
 
-func (c *CIDLink) CID() *CID {
-	return (*CID)(c)
+func (c CIDLink) CID() CID {
+	return CID(c)
 }
 
-func (c *CIDLink) String() string {
+func (c CIDLink) String() string {
 	return c.CID().String()
 }
 
-func (c *CIDLink) MarshalMap() (any, error) {
-	cid := CIDAsString(*c)
-	v, err := cid.MarshalMap()
-	return map[string]any{"$link": v}, err
-}
-
-func (c *CIDLink) UnmarshalJSON(b []byte) error {
-	var v struct {
-		Link *CIDAsString `json:"$link"`
-	}
-	err := json.Unmarshal(b, &v)
+func (c CIDLink) MarshalJSONTo(out *jsontext.Encoder) error {
+	err := out.WriteToken(jsontext.BeginObject)
 	if err != nil {
 		return err
 	}
-	*c = CIDLink(*v.Link)
+	err = out.WriteToken(jsontext.String("$link"))
+	err = out.WriteToken(jsontext.String(CIDAsString(c).String()))
+	return out.WriteToken(jsontext.EndObject)
+}
+
+func (c *CIDLink) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
+	if err != nil {
+		return err
+	}
+	if val.Kind() != jsontext.KindBeginObject {
+		return errors.New("invalid CIDLink")
+	}
+	val, err = in.ReadToken()
+	if val.Kind() != jsontext.KindString {
+		return jsontext.ErrNonStringName
+	}
+	if val.String() != "$link" {
+		return errors.New("invalid CIDLink")
+	}
+	var s CIDAsString
+	err = s.UnmarshalJSONFrom(in)
+	if err != nil {
+		return err
+	}
+	*c = CIDLink(s)
+	val, err = in.ReadToken()
+	if err != nil {
+		return err
+	}
+	if val.Kind() != jsontext.KindEndObject {
+		return errors.New("invalid CIDLink")
+	}
 	return nil
 }
 
-func (c *CIDLink) Tag() uint64 {
+func (c CIDLink) Tag() uint64 {
 	return 42
 }
 
-func (c *CIDLink) Content() any {
+func (c CIDLink) Content() any {
 	return c.CID().AsBytes()
 }
 
@@ -262,33 +287,60 @@ func (c *CIDLink) UnmarshalCBOR(tag uint64, r *cbor.ByteReader) ([]byte, error) 
 // CIDBytes marshals and unmarshals a [CID] like [CIDLink], but with $bytes instead of $link.
 type CIDBytes CID
 
-func (c *CIDBytes) CID() *CID {
-	return (*CID)(c)
+func (c CIDBytes) CID() CID {
+	return CID(c)
 }
 
-func (c *CIDBytes) String() string {
+func (c CIDBytes) String() string {
 	return c.CID().String()
 }
 
-func (c *CIDBytes) MarshalMap() (any, error) {
-	return map[string]any{
-		"$bytes": base64encoding.EncodeToString(c.CID().AsBytes()),
-	}, nil
-}
-
-func (c *CIDBytes) MarshalCBOR() ([]byte, error) {
-	return cbor.Marshal(c.CID().AsBytes())
-}
-
-func (c *CIDBytes) UnmarshalJSON(b []byte) error {
-	var v struct {
-		Bytes string `json:"$bytes"`
-	}
-	err := json.Unmarshal(b, &v)
+func (c CIDBytes) MarshalJSONTo(out *jsontext.Encoder) error {
+	err := out.WriteToken(jsontext.BeginObject)
 	if err != nil {
 		return err
 	}
-	raw, err := base64encoding.DecodeString(v.Bytes)
+	err = out.WriteToken(jsontext.String("$bytes"))
+	if err != nil {
+		return err
+	}
+	err = out.WriteToken(jsontext.String(base64encoding.EncodeToString(c.CID().AsBytes())))
+	if err != nil {
+		return err
+	}
+	return out.WriteToken(jsontext.EndObject)
+}
+
+func (c CIDBytes) MarshalCBOR() ([]byte, error) {
+	return cbor.Marshal(c.CID().AsBytes())
+}
+
+func (c *CIDBytes) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	tok, err := in.ReadToken()
+	if err != nil {
+		return err
+	}
+	if tok.Kind() != jsontext.KindBeginObject {
+		return errors.New("invalid CIDBytes")
+	}
+	tok, err = in.ReadToken()
+	if err != nil {
+		return err
+	}
+	if tok.Kind() != jsontext.KindString {
+		return jsontext.ErrNonStringName
+	}
+	if tok.String() != "$bytes" {
+		return errors.New("invalid CIDBytes")
+	}
+	tok, err = in.ReadToken()
+	if err != nil {
+		return err
+	}
+	if tok.Kind() != jsontext.KindString {
+		return errors.New("invalid CIDBytes")
+	}
+	raw, err := base64encoding.DecodeString(tok.String())
 	if err != nil {
 		return err
 	}

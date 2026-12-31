@@ -1,7 +1,7 @@
 package atproto
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"regexp"
@@ -111,21 +111,15 @@ func (t TID) ClockID() uint {
 	return uint(i & clockIdBits)
 }
 
-func (t TID) MarshalJSON() ([]byte, error) {
-	return json.Marshal(t.String())
-}
-
-func (t TID) MarshalMap() (any, error) {
-	return t.String(), nil
-}
-
-func (t *TID) UnmarshalJSON(b []byte) error {
-	var s string
-	err := json.Unmarshal(b, &s)
+func (t *TID) UnmarshalJSONFrom(in *jsontext.Decoder) error {
+	val, err := in.ReadToken()
 	if err != nil {
 		return err
 	}
-	*t, err = ParseTID(s)
+	if val.Kind() != jsontext.KindString {
+		return errors.New("invalid rkey")
+	}
+	*t, err = ParseTID(val.String())
 	return err
 }
 

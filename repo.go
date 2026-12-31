@@ -2,14 +2,11 @@ package xrpc
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
 
 	"anhgelus.world/xrpc/atproto"
-	"anhgelus.world/xrpc/atproto/cbor"
 )
 
 // RecordStored represents a [Record] containg values about how it is stored.
@@ -25,24 +22,6 @@ var (
 	// ErrInvalidSwap indicates that 'swap' didn't match current repo commit.
 	ErrInvalidSwap = ErrStandard("InvalidSwap")
 )
-
-// ErrCBORNotEmpty indicates that the CBOR returned contains more than needed.
-var ErrCBORNotEmpty = errors.New("invalid cbor: not empty after being parsed")
-
-// Unmarshal is helper wrapping [json.Unmarshal] and [cbor.Unmarshal].
-func Unmarshal(b []byte, useCbor bool, v any) error {
-	if !useCbor {
-		return json.Unmarshal(b, v)
-	}
-	rest, err := cbor.Unmarshal(b, v)
-	if err != nil {
-		return err
-	}
-	if len(rest) != 0 {
-		return ErrCBORNotEmpty
-	}
-	return nil
-}
 
 // GetRecord returns a single [Record] from a repository.
 //

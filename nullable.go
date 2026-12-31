@@ -1,24 +1,29 @@
 package xrpc
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 
-	"anhgelus.world/xrpc/atproto/cbor"
+	"anhgelus.world/go-cbor"
 )
 
 // Nullable represents a type that can be null and absent.
-// It is intended to be used with omitempty.
+// It is intended to be used with omitzero.
 //
 // See [MapNullable].
 type Nullable[T any] struct {
 	data *T
 }
 
-func (n *Nullable[T]) MarshalMap() (any, error) {
+func NullableOf[T any](v *T) *Nullable[T] {
+	return &Nullable[T]{data: v}
+}
+
+func (n *Nullable[T]) MarshalJSONTo(out *jsontext.Encoder) error {
 	if !n.Present() {
-		return nil, nil
+		return out.WriteToken(jsontext.Null)
 	}
-	return MarshalToMap(n.data)
+	return json.MarshalEncode(out, n.data, out.Options())
 }
 
 func (n *Nullable[T]) MarshalCBOR() ([]byte, error) {
