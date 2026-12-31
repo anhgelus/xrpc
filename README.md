@@ -47,7 +47,7 @@ To create a new request, you can use `client.NewRequest`:
 // creating the request
 req := client.NewRequest().
     Server("https://..."). // URL of the XRPC server (PDS, relay...)
-    Endpoint(atproto.NewNSIDBuilder("org.example").Name("fooBar").Build()). // XRPC endpoint called
+    Endpoint(atproto.NewNSIDBuilder("org.example").Name("fooBar").MustBuild()). // XRPC endpoint called
     Params(nil). // optional url.Values
     Build() // can panic if something is wrong
 // XRPC query
@@ -72,7 +72,7 @@ type MyRecord struct {
     Hey string `json:"hey"`
 }
 
-var myRecordType = atproto.NewNSIDBuilder("org.example").Name("foo").Build()
+var myRecordType = atproto.NewNSIDBuilder("org.example").Name("foo").MustBuild()
 
 func (r *MyRecord) Collection() *atproto.NSID {
     return myRecordType
