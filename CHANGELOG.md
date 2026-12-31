@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7.0
+
+Breaking change:
+- switch to `encoding/json/v2`
+- remove `MapMarshaler` (can be replaced with `json.Marshaler`)
+- minimum Go version is `v1.27.0`
+- `(atproto.NSIDBuilder).Build` now returns an error
+
+New features:
+- `(atproto.NSIDBuilder).MustBuild` has the `Build` old behavior
+
 ## v0.6.0
 
 Breaking change:

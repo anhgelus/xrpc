@@ -39,7 +39,7 @@ func (a *AdminAuth) IsInvalidAuth(err xrpc.ErrResponse) bool {
 //
 // forAccount can be nil if anyone can use it.
 func CreateInviteCode(ctx context.Context, client xrpc.Client, useCount uint, forAccount *atproto.DID) (string, error) {
-	req := client.NewRequest().Endpoint(collection.Name("createInviteCode").Build())
+	req := client.NewRequest().Endpoint(collection.Name("createInviteCode").MustBuild())
 	v := struct {
 		UseCount   uint         `json:"useCount"`
 		ForAccount *atproto.DID `json:"forAccount,omitempty"`

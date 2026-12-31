@@ -97,7 +97,7 @@ func TestNSIDBuilder(t *testing.T) {
 		if baseNext.authority != tt1.Authority+"."+tt2.Authority {
 			t.Errorf("invalid authority for baseNext: %s, wanted %s", baseNext.authority, tt1.Authority+"."+tt2.Authority)
 		}
-		baseNsid := base.Name(tt1.Name).Build()
+		baseNsid := base.Name(tt1.Name).MustBuild()
 		if *baseNsid != *tt1 {
 			t.Errorf("invalid nsid finish: %s, wanted %s", baseNsid, tt1)
 		}

@@ -61,7 +61,7 @@ func rawGetRecord(
 	if err != nil {
 		return nil, false, err
 	}
-	req = req.Endpoint(collection.Name("getRecord").Build()).
+	req = req.Endpoint(collection.Name("getRecord").MustBuild()).
 		Params(params)
 	return client.Query(ctx, req)
 }
@@ -100,7 +100,7 @@ func ListRecords[T Record](
 	if err != nil {
 		return nil, "", err
 	}
-	req = req.Endpoint(collection.Name("listRecords").Build()).
+	req = req.Endpoint(collection.Name("listRecords").MustBuild()).
 		Params(params)
 	b, useCbor, err := client.Query(ctx, req)
 	if err != nil {
@@ -130,7 +130,7 @@ func DescribeRepo(ctx context.Context, client Client, did *atproto.DID) (*RepoDe
 	if err != nil {
 		return nil, err
 	}
-	req = req.Endpoint(collection.Name("describeRepo").Build()).
+	req = req.Endpoint(collection.Name("describeRepo").MustBuild()).
 		Params(params)
 	b, useCbor, err := client.Query(ctx, req)
 	if err != nil {
@@ -183,7 +183,7 @@ func CreateRecord(
 	validate *bool,
 	swap *atproto.CID,
 ) (*SendRecordResult, error) {
-	req := client.NewRequest().Endpoint(collection.Name("createRecord").Build())
+	req := client.NewRequest().Endpoint(collection.Name("createRecord").MustBuild())
 	return sendRecord(ctx, client, req, sendRecordRequest{
 		Rec:        rec,
 		Repo:       req.DID(),
@@ -210,7 +210,7 @@ func PutRecord(
 	swapCommit *atproto.CID,
 	swapRecord *Nullable[atproto.CID],
 ) (*SendRecordResult, error) {
-	req := client.NewRequest().Endpoint(collection.Name("putRecord").Build())
+	req := client.NewRequest().Endpoint(collection.Name("putRecord").MustBuild())
 	return sendRecord(ctx, client, req, sendRecordRequest{
 		Rec:        rec,
 		Repo:       req.DID(),
@@ -251,7 +251,7 @@ func DeleteRecord[T Record](
 	swapCommit *atproto.CID,
 	swapRecord *Nullable[atproto.CID],
 ) (*CommitMeta, error) {
-	req := client.NewRequest().Endpoint(collection.Name("deleteRecord").Build())
+	req := client.NewRequest().Endpoint(collection.Name("deleteRecord").MustBuild())
 	var rec T
 	b, useCbor, err := client.Procedure(ctx, req, AsEncodeBodyRequest(sendRecordRequest{
 		Repo:       req.DID(),

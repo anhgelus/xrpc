@@ -174,14 +174,27 @@ func (b NSIDBuilder) Fragment(fragment string) NSIDBuilder {
 }
 
 // Build the [NSID].
-func (b NSIDBuilder) Build() *NSID {
+//
+// See [NSIDBuilder.MustBuild].
+func (b NSIDBuilder) Build() (*NSID, error) {
 	if len(b.name) == 0 {
-		panic("name not set")
+		return nil, errors.New("name not set")
 	}
 	if len(b.authority) == 0 {
-		panic("authority not set")
+		return nil, errors.New("authority not set")
 	}
-	return &NSID{b.authority, b.name, b.fragment}
+	return &NSID{b.authority, b.name, b.fragment}, nil
+}
+
+// Build the [NSID] and panic if it returns an error.
+//
+// See [NSIDBuilder.Build].
+func (b NSIDBuilder) MustBuild() *NSID {
+	n, err := b.Build()
+	if err != nil {
+		panic(err)
+	}
+	return n
 }
 
 func (b NSIDBuilder) String() string {

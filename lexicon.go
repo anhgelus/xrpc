@@ -82,8 +82,8 @@ func (u *Union) As(rec Record) bool {
 var collection = atproto.NewNSIDBuilder("com.atproto.repo")
 
 var (
-	CollectionStrongRef  = collection.Name("strongRef").Build()
-	CollectionCommitMeta = collection.Name("defs").Fragment("commitMeta").Build()
+	CollectionStrongRef  = collection.Name("strongRef").MustBuild()
+	CollectionCommitMeta = collection.Name("defs").Fragment("commitMeta").MustBuild()
 )
 
 // StrongRef is an [atproto.RawURI] with a content-hash fingerprint.

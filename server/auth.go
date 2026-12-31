@@ -80,7 +80,7 @@ func CreateSession(
 ) (*CreateSessionResult, error) {
 	rb := client.NewRequest().
 		Server(server).
-		Endpoint(collection.Name("createSession").Build())
+		Endpoint(collection.Name("createSession").MustBuild())
 	b, useCbor, err := client.Procedure(ctx, rb, xrpc.AsEncodeBodyRequest(params))
 	if err != nil {
 		return nil, err
@@ -112,7 +112,7 @@ func RefreshSession(ctx context.Context, client *xrpc.AuthClient) error {
 	}()
 	client.HTTP().Transport = auth.AuthRoundTripper(nil)
 	rb := client.NewRequest().
-		Endpoint(collection.Name("refreshSession").Build())
+		Endpoint(collection.Name("refreshSession").MustBuild())
 	b, useCbor, err := client.Procedure(ctx, rb, nil)
 	if err != nil {
 		return err
@@ -134,7 +134,7 @@ func DeleteSession(ctx context.Context, client *xrpc.AuthClient) error {
 	if !ok {
 		return ErrNotJWT
 	}
-	rb := client.NewRequest().Endpoint(collection.Name("deleteSession").Build())
+	rb := client.NewRequest().Endpoint(collection.Name("deleteSession").MustBuild())
 	_, _, err := client.Procedure(ctx, rb, nil)
 	return err
 }
