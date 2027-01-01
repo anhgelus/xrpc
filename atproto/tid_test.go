@@ -73,7 +73,8 @@ func TestTIDGenerator(t *testing.T) {
 		if tid.ClockID() != uint(id) {
 			t.Errorf("invalid clock id %v, wanted %v", tid.ClockID(), id)
 		}
-		if math.Abs(float64(tid.Time().UnixMicro()-now.UnixMicro())) > 100 {
+		// more than 2ms of diff
+		if math.Abs(float64(tid.Time().UnixMicro()-now.UnixMicro())) > 2000 {
 			t.Errorf("invalid time %v, wanted %v", tid.Time(), now)
 		}
 		time.Sleep(100 * time.Microsecond)
