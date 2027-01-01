@@ -116,6 +116,7 @@ func (f *Feed) Reconnect(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	conn.SetReadLimit(-1)
 	f.log.Info("connected")
 	f.conn = conn
 	f.ch = make(chan Event, 1)
