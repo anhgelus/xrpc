@@ -47,7 +47,7 @@ func TestFeed_Connect(t *testing.T) {
 	i := 0
 	for e := range f.Listen() {
 		i++
-		lastCursor = e.TimeUs
+		lastCursor = e.Cursor
 		data[string(e.Kind)]++
 		if i%500 == 0 {
 			t.Logf(
@@ -77,10 +77,10 @@ func TestFeed_Reconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := 0
-	for i/1000 < 5 {
+	for i < 5000 {
 		<-f.Listen()
 		i++
-		if i%(1000+rand.Intn(100)) == 0 {
+		if i%(1000+rand.Intn(300)) == 0 {
 			err = f.Reconnect(ctx)
 			if err != nil {
 				t.Fatal(err)
