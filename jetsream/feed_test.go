@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	_ "anhgelus.world/xrpc/internal"
 	_ "pgregory.net/rapid"
 )
 

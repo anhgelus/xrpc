@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"anhgelus.world/xrpc/atproto"
+	_ "anhgelus.world/xrpc/internal"
 )
 
 var client Client

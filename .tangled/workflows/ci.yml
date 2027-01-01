@@ -14,4 +14,4 @@ steps:
       go vet -v ./...
   - name: Run tests
     command: |
-      go test ./... -rapid.checks=10_000 -v -race -cover
+      go test ./... -rapid.checks=10_000 -v -race -cover -xrpc.ci
