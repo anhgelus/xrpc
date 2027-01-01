@@ -2,14 +2,13 @@ when:
   - event: ["push", "pull_request"]
     branch: main
 
-engine: nixery
-
-dependencies:
-  nixpkgs:
-    - go
-    - diffutils
+engine: microvm
+image: alpine
 
 steps:
+  - name: Install deps
+    command: |
+      apk -X https://cdn.alpinelinux.org/edge/community add go
   - name: Check formatting
     command: |
-      diff <(gofmt -d .) <(echo -n)
+      [ "$(gofmt -d .)" = "" ] || exit 1
