@@ -51,6 +51,7 @@ func genTime(t *rapid.T, label string) time.Time {
 }
 
 func TestParseTime(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		ti := genTime(t, "time")
 		tt, err := ParseTime(ti.Format(TimeFormat))

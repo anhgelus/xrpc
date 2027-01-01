@@ -40,6 +40,7 @@ var (
 )
 
 func TestAsDidMethod(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		method := genDidMethod().Draw(t, "method")
 		t.Log(method)
@@ -67,6 +68,7 @@ func genDid(t *rapid.T, label string) string {
 }
 
 func TestParseDid(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		did := genDid(t, "did")
 		t.Log(did)
@@ -98,6 +100,7 @@ func TestParseDid(t *testing.T) {
 }
 
 func TestDid_Document(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("not doing http requests in short")
 	}

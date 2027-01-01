@@ -40,6 +40,7 @@ func genBlob(t *rapid.T, baseMime, label string) (*Blob, string) {
 }
 
 func TestBlob_JSON(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		base := rapid.StringN(1, -1, 10).Draw(t, "mimeType")
 		blob, blobRaw := genBlob(t, base, "blob")

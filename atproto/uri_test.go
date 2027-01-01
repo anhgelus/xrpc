@@ -70,6 +70,7 @@ func genURI(t *rapid.T, label string) (URI, string) {
 var dir = NewDirectory(http.DefaultClient, net.DefaultResolver)
 
 func TestParseRawURI(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		_, s := genURIHandle(t, "uri")
 		t.Log(s)
@@ -133,6 +134,7 @@ func TestParseRawURI(t *testing.T) {
 }
 
 func TestURI_Set(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		raw := genDid(t, "did")
 		did, _ := ParseDID(raw)

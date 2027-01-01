@@ -34,6 +34,7 @@ var (
 )
 
 func TestParseHandle(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		domain, _ := genDomain(t, false, "domain")
 		_, tld, _ := strings.CutLast(domain.Authority, ".")
@@ -68,6 +69,7 @@ func TestDirectory_ResolveHandle(t *testing.T) {
 	if testing.Short() {
 		t.Skip("not doing http requests in short")
 	}
+	t.Parallel()
 	dir := NewDirectory(http.DefaultClient, net.DefaultResolver)
 	for _, handle := range realHandles {
 		h, err := ParseHandle(handle)

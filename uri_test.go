@@ -30,6 +30,7 @@ var validURI = []string{
 }
 
 func TestClient_FetchURI(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("not doing http requests in short")
 	}

@@ -29,6 +29,7 @@ var (
 )
 
 func TestParseRKey(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		rkey := genRecordKey().Draw(t, "rkey")
 		parsed, err := ParseRecordKey(rkey)
@@ -48,6 +49,7 @@ func TestParseRKey(t *testing.T) {
 }
 
 func TestRecordKey_TID(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		tid := genTID(t, "tid")
 		rkey, err := ParseRecordKey(tid.String())
@@ -65,6 +67,7 @@ func TestRecordKey_TID(t *testing.T) {
 }
 
 func TestRecordKey_NSID(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		nsid, rawNsid := genDomain(t, true, "nsid")
 		rkey, err := ParseRecordKey(rawNsid)

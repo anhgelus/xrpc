@@ -51,6 +51,7 @@ func testNull[T any](t *rapid.T) {
 }
 
 func TestNullable_Encoding(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		testNullable(t, rapid.Int())
 		testNull[int](t)

@@ -29,6 +29,7 @@ var (
 )
 
 func TestParseTID(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		tid := genTID(t, "tid")
 		parsed, err := ParseTID(string(tid))
@@ -48,6 +49,7 @@ func TestParseTID(t *testing.T) {
 }
 
 func TestNewTID(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		tm := genTime(t, "time")
 		clock := rapid.Uint().Filter(func(u uint) bool { return u <= clockIdBits }).Draw(t, "clock")
@@ -62,6 +64,7 @@ func TestNewTID(t *testing.T) {
 }
 
 func TestTIDGenerator(t *testing.T) {
+	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
 		id := rapid.Uint8().Draw(t, "clock id")
 		gen := NewTIDGenerator(uint(id))
