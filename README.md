@@ -49,7 +49,7 @@ req := client.NewRequest().
     Server("https://..."). // URL of the XRPC server (PDS, relay...)
     Endpoint(atproto.NewNSIDBuilder("org.example").Name("fooBar").MustBuild()). // XRPC endpoint called
     Params(nil). // optional url.Values
-    Build() // can panic if something is wrong
+    MustBuild() // can panic if something is wrong
 // XRPC query
 b, useCbor, err := client.Query(context.TODO(), req)
 if err != nil {
@@ -115,8 +115,9 @@ if err != nil {
 When your record is sent, it is firstly marshaled to a map following the json
 tags you have defined.
 This automatic process may produce invalid results for complexe types.
-You can implement `json.MarshalerTo` and `json.UnmarshalerTo` to specify how it
-must be marshaled.
+You can implement `JSONOptions` to marshal your record with specific JSON
+options.
+You can implement `json.UnmarshalerTo` to specify how it must be unmarshaled.
 
 If you are working with CBOR, you should implement `cbor.Marshaler` and
 `cbor.Unmarshaler`

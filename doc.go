@@ -36,12 +36,11 @@
 //
 // This interface can be used with predefined XRPC functions, like [GetRecord] or [ListRecords].
 //
-// If your [Record] requires a custom logic to be marshaled, it must implement [json.MarshalerTo]
+// If your [Record] requires a custom logic to be marshaled, it must implement [JSONOptions].
+// You must use [Marshal] to marshal a [Record].
 //
 // When your [Record] is received, it is unmarshaled with [json.Unmarshal].
 // If it requires a custom logic, you must implement [json.Unmarshaler].
-//
-// If you want to marshal your [Record] into a JSON, you must use [Marshal].
 //
 // Sometimes, you must represent an absence of response and a null element.
 // [Nullable] is a wrapper that can be used to represent these values.

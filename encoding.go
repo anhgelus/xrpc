@@ -21,6 +21,8 @@ type JSONOptions interface {
 }
 
 // Marshal a [Record] into a JSON or into a CBOR.
+//
+// See [JSONOptions].
 func Marshal(v any, toCBOR bool) ([]byte, error) {
 	if toCBOR {
 		return cbor.Marshal(v)
