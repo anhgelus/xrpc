@@ -23,6 +23,7 @@ type Event struct {
 	Kind   Kind         `json:"kind"`
 	TimeUs uint64       `json:"time_us"`
 	DID    *atproto.DID `json:"did"`
+	Cursor uint64       `json:"cursor"`
 	// Nil if [Kind] is not [CommitKind].
 	Commit *Commit `json:"commit,omitempty"`
 	// Nil if [Kind] is not [AccountKind].
@@ -36,9 +37,9 @@ type Operation string
 
 // List of [Commit]'s [Operation].
 const (
-	CreateOperation = "create"
-	UpdateOperation = "update"
-	DeleteOperation = "delete"
+	CreateOperation Operation = "create"
+	UpdateOperation Operation = "update"
+	DeleteOperation Operation = "delete"
 )
 
 // Commit is an [Operation] on a [Record].
@@ -78,15 +79,15 @@ type ErrInvalidEvent struct {
 	Reason error
 }
 
-func (e ErrInvalidEvent) Error() string {
+func (e *ErrInvalidEvent) Error() string {
 	return fmt.Sprintf("invalid event %v: %v", e.Event, e.Reason)
 }
 
-func (e ErrInvalidEvent) Unwrap() error {
+func (e *ErrInvalidEvent) Unwrap() error {
 	return e.Reason
 }
 
-// InvalidEvent creates a new [ErrInvalidEvent] for the given [Event] with the given reason.
-func InvalidEvent(e *Event, reason error) ErrInvalidEvent {
-	return ErrInvalidEvent{e, reason}
+// InvalidEvent creates a new [*ErrInvalidEvent] for the given [Event] with the given reason.
+func InvalidEvent(e *Event, reason error) *ErrInvalidEvent {
+	return &ErrInvalidEvent{e, reason}
 }

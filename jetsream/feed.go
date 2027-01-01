@@ -2,7 +2,6 @@ package jetsream
 
 import (
 	"context"
-	_ "embed"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"log/slog"
@@ -13,19 +12,14 @@ import (
 	"anhgelus.world/xrpc/atproto"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
-	"github.com/klauspost/compress/zstd"
 )
-
-//go:embed zstd_dictionary
-var ZSTDDictionary []byte
 
 // Options used in the [Feed].
 type Options struct {
 	Collections         []*atproto.NSID
 	DIDs                []*atproto.DID
 	MaxMessageSizeBytes uint
-	Cursor              uint64
-	DoNotCompress       bool
+	Cursor              *uint64
 }
 
 // Feed connected to a Jetstream.
@@ -43,9 +37,8 @@ type Feed struct {
 	ch        chan Event
 	wait      chan struct{}
 	connected atomic.Bool
-	compress  bool
 	// Last Cursor sent by the server.
-	Cursor uint64
+	Cursor *uint64
 }
 
 // New creates a [Feed].
@@ -66,11 +59,7 @@ func New(log *slog.Logger, u *url.URL, opt *Options) (*Feed, error) {
 	if opt.MaxMessageSizeBytes > 0 {
 		q.Add("maxMessageSizeBytes", strconv.Itoa(int(opt.MaxMessageSizeBytes)))
 	}
-	if !opt.DoNotCompress {
-		q.Add("compress", "true")
-	}
-	u.RawQuery = q.Encode()
-	f := &Feed{log: log, url: u, compress: !opt.DoNotCompress, Cursor: opt.Cursor}
+	f := &Feed{log: log, url: u, Cursor: opt.Cursor}
 	return f, nil
 }
 
@@ -111,9 +100,9 @@ func (f *Feed) Reconnect(ctx context.Context) error {
 			f.log.Info("disconnected")
 		}
 	}
-	if f.Cursor > 0 {
+	if f.Cursor != nil {
 		q := f.url.Query()
-		q.Set("cursor", strconv.Itoa(int(f.Cursor)))
+		q.Set("cursor", strconv.Itoa(int(*f.Cursor)))
 		f.url.RawQuery = q.Encode()
 	}
 	f.log.Info("connecting...", "url", f.url.Redacted())
@@ -149,10 +138,6 @@ func (f *Feed) Listen() <-chan Event {
 }
 
 func (f *Feed) read(ctx context.Context) {
-	dec, err := zstd.NewReader(nil, zstd.WithDecoderDicts(ZSTDDictionary))
-	if err != nil {
-		panic(err)
-	}
 	for {
 		_, b, err := f.conn.Read(ctx)
 		select {
@@ -184,21 +169,13 @@ func (f *Feed) read(ctx context.Context) {
 			}
 			return
 		}
-		if f.compress {
-			data, err := dec.DecodeAll(b, nil)
-			if err != nil {
-				f.log.Error("cannot decode message, skipping", "error", err, "data", b)
-				continue
-			}
-			b = data
-		}
 		var e Event
 		err = json.Unmarshal(b, &e)
 		if err != nil {
 			f.log.Error("cannot unmarshal event", "error", err, "raw", b)
 			continue
 		}
-		f.Cursor = e.TimeUs
+		f.Cursor = new(e.Cursor)
 		f.ch <- e
 	}
 }

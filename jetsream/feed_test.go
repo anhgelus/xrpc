@@ -11,19 +11,20 @@ import (
 	_ "pgregory.net/rapid"
 )
 
-var jetstream = [4]string{
-	"wss://jetstream2.us-east.bsky.network/subscribe",
-	"wss://jetstream1.us-east.bsky.network/subscribe",
+var jetstream = []string{
+	"wss://jetstream.us-east.bsky.network/subscribe",
 	"wss://jetstream2.fr.hose.cam/subscribe",
-	"wss://jetstream.fire.hose.cam/subscribe"}
+	"wss://jetstream.fire.hose.cam/subscribe",
+}
 
-func genBase(ctx context.Context, log *slog.Logger) (*Feed, error) {
+func genBase(ctx context.Context, t *testing.T) (*Feed, error) {
 	v := jetstream[rand.Intn(len(jetstream))]
+	t.Logf("using %s", v)
 	u, err := url.Parse(v)
 	if err != nil {
 		return nil, err
 	}
-	f, err := New(log, u, nil)
+	f, err := New(slog.Default(), u, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -36,8 +37,7 @@ func TestFeed_Connect(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
-	log := slog.Default()
-	f, err := genBase(ctx, log)
+	f, err := genBase(ctx, t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,8 +50,8 @@ func TestFeed_Connect(t *testing.T) {
 		lastCursor = e.TimeUs
 		data[string(e.Kind)]++
 		if i%500 == 0 {
-			log.Info(
-				"logs got",
+			t.Logf(
+				"logs got %s=%d %s=%d %s=%d",
 				CommitKind, data[string(CommitKind)],
 				AccountKind, data[string(AccountKind)],
 				IdentityKind, data[string(IdentityKind)],
@@ -61,8 +61,8 @@ func TestFeed_Connect(t *testing.T) {
 	if f.Connected() {
 		t.Error("connected after listening closed")
 	}
-	if lastCursor != f.Cursor {
-		t.Errorf("invalid cursor: %d, wanted %d", f.Cursor, lastCursor)
+	if lastCursor != *f.Cursor {
+		t.Errorf("invalid cursor: %d, wanted %d", *f.Cursor, lastCursor)
 	}
 }
 
@@ -70,7 +70,9 @@ func TestFeed_Reconnect(t *testing.T) {
 	if testing.Short() {
 		t.Skip("not doing requests in short mode")
 	}
-	f, err := genBase(t.Context(), slog.Default())
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	f, err := genBase(ctx, t)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +81,7 @@ func TestFeed_Reconnect(t *testing.T) {
 		<-f.Listen()
 		i++
 		if i%(1000+rand.Intn(100)) == 0 {
-			err = f.Reconnect(t.Context())
+			err = f.Reconnect(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}

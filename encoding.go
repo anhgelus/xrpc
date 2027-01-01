@@ -15,6 +15,11 @@ import (
 // ErrCBORNotEmpty indicates that the CBOR returned contains more than needed.
 var ErrCBORNotEmpty = errors.New("invalid cbor: not empty after being parsed")
 
+// JSONOptions specificies how to encode a value into JSON by returning options.
+type JSONOptions interface {
+	JSONOptions() json.Options
+}
+
 // Marshal a [Record] into a JSON or into a CBOR.
 func Marshal(v any, toCBOR bool) ([]byte, error) {
 	if toCBOR {
@@ -28,6 +33,11 @@ func Marshal(v any, toCBOR bool) ([]byte, error) {
 		val := reflect.ValueOf(v)
 		for val.Kind() == reflect.Pointer {
 			val = val.Elem()
+		}
+		opts := make([]json.Options, 1, 2)
+		opts[0] = out.Options()
+		if o, ok := v.(JSONOptions); ok && o.JSONOptions() != nil {
+			opts = append(opts, o.JSONOptions())
 		}
 		for f, v := range val.Fields() {
 			if !f.IsExported() {
@@ -44,7 +54,7 @@ func Marshal(v any, toCBOR bool) ([]byte, error) {
 			if err != nil {
 				return err
 			}
-			err = json.MarshalEncode(out, v.Interface(), out.Options())
+			err = json.MarshalEncode(out, v.Interface(), opts...)
 			if err != nil {
 				return err
 			}

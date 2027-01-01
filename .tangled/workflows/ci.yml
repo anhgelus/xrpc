@@ -8,7 +8,7 @@ image: alpine
 steps:
   - name: Install deps
     command: |
-      apk add go gcc
+      apk -X https://cdn.alpinelinux.org/edge/community add go gcc
   - name: Lint code
     command: |
       go vet -v ./...
