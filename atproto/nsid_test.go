@@ -26,6 +26,7 @@ func genDomain(t *rapid.T, isNsid bool, label string) (*NSID, string) {
 			a += rapid.StringOfN(gen, 0, -1, 61).Draw(t, l+" second") +
 				rapid.StringOfN(asciiNums, 1, -1, 1).Draw(t, l+" final")
 		}
+		t.Log("authority:", strings.ToLower(a))
 		return strings.ToLower(a)
 	}
 	var sb strings.Builder

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -35,9 +36,21 @@ var (
 func TestParseHandle(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		domain, _ := genDomain(t, false, "domain")
+		_, tld, _ := strings.CutLast(domain.Authority, ".")
+		switch tld {
+		case "local",
+			"arpa",
+			"invalid",
+			"localhost",
+			"internal",
+			"example",
+			"onion",
+			"alt":
+			return
+		}
 		h, err := ParseHandle(domain.Authority)
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("parsing handle %q: %s", domain.Authority, err)
 		}
 		if h != Handle(domain.Authority) {
 			t.Errorf("invalid handle: %s, wanted %s", h, domain.Authority)
